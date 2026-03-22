@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARENA APEX | Sovereign Elite System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* Sovereign Typography & Identity */
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;700;900&family=Tajawal:wght@400;500;700;900&display=swap');
+        
+        :root { 
+            --bg-main: #050505; 
+            --bg-sec: #080808; 
+            --border: #121212; 
+            --red: #cc0033; 
+            --text: #d1d1d1; 
+            --terminal-green: #22c55e;
+        }
+
+        /* Core Body Configuration */
+        body { 
+            font-family: 'Space Grotesk', sans-serif; 
+            background-color: var(--bg-main); 
+            color: var(--text); 
+            overflow-x: hidden; 
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body[dir="rtl"] { font-family: 'Tajawal', sans-serif; }
+        
+        /* Custom Scrollbar Interface */
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--red); }
+
+        /* Component: Glassmorphism Navigation */
+        .glass { 
+            background: rgba(5, 5, 5, 0.85); 
+            backdrop-filter: blur(25px); 
+            border-bottom: 1px solid var(--border); 
+            z-index: 1000;
+        }
+
+        /* Component: Specialized Product Cards */
+        .item-card { 
+            background: var(--bg-sec); 
+            border: 1px solid var(--border); 
+            transition: 0.5s cubic-bezier(0.19, 1, 0.22, 1); 
+            position: relative; 
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .item-card:hover { 
+            border-color: var(--red); 
+            transform: translateY(-5px); 
+            box-shadow: 0 25px 50px rgba(0,0,0,0.9);
+        }
+
+        /* Component: Precision Inputs */
+        .arena-input { 
+            width: 100%; background: #030303; border: 1px solid #1a1a1a; 
+            padding: 12px 18px; color: #fff; font-size: 12px; outline: none; 
+            transition: 0.4s cubic-bezier(0.19, 1, 0.22, 1); 
+            letter-spacing: 0.5px; border-radius: 2px;
+        }
+        .arena-input:focus { 
+            border-color: var(--red); 
+            background: #060606;
+            box-shadow: 0 0 15px rgba(204,0,51,0.05); 
+        }
+
+        /* Component: Payment Logic Toggle */
+        .pay-method { 
+            border: 1px solid var(--border); 
+            transition: 0.4s; cursor: pointer; 
+            color: #444; font-size: 9px; font-weight: 900; 
+            letter-spacing: 2px; background: #030303;
+        }
+        .pay-method.active { 
+            border-color: var(--red); 
+            background: rgba(204,0,51,0.08); 
+            color: #fff; 
+        }
+
+        /* Overlay & Portal Systems */
+        .modal-overlay { 
+            background: rgba(0,0,0,0.98); 
+            backdrop-filter: blur(15px); 
+            transition: 0.5s; 
+        }
+        .chat-closed { transform: scale(0.9) translateY(40px); opacity: 0; pointer-events: none; }
+        #chat-widget { 
+            transition: all 0.6s cubic-bezier(0.19, 1, 0.22, 1); 
+            transform-origin: bottom right; 
+        }
+
+        /* Status Dynamics */
+        .status-pulse { 
+            width: 6px; height: 6px; background: var(--terminal-green); 
+            border-radius: 50%; display: inline-block; animation: pulse 2s infinite; 
+        }
+        @keyframes pulse { 
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); } 
+            70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); } 
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } 
+        }
+
+        /* Animation: Sovereign Reveal */
+        @keyframes reveal { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .reveal { animation: reveal 0.8s cubic-bezier(0.19, 1, 0.22, 1) forwards; }
+
+        /* Animation: Digital Inflow */
+        .flying-item { 
+            position: fixed; z-index: 1000; color: var(--red); 
+            font-size: 28px; pointer-events: none; 
+            transition: all 1.3s cubic-bezier(0.19, 1, 0.22, 1); 
+        }
+
+        /* Admin Layout Logic */
+        .admin-stat-box { 
+            background: #040404; border: 1px solid #111; padding: 20px; 
+            position: relative; transition: 0.4s;
+        }
+        .admin-stat-box:hover { border-color: var(--red); }
+        .admin-stat-box::after { 
+            content: ''; position: absolute; bottom: 0; left: 0; 
+            height: 2px; width: 0; background: var(--red); transition: 0.6s;
+        }
+        .admin-stat-box:hover::after { width: 100%; }
+    </style>
+</head>
+<body class="antialiased flex flex-col min-h-screen">
+
+<nav class="glass fixed w-full top-0">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+        <div id="main-logo" onclick="logoSecretTrigger()" class="text-xl font-black uppercase tracking-[-2px] cursor-default select-none text-white hover:opacity-80 transition">
+            ARENA <span class="text-[#cc0033]">APEX</span>
+        </div>
+        <div class="flex items-center gap-8">
+            <select id="currency-select" onchange="changeCurrency(this.value)" class="bg-transparent text-[9px] text-gray-500 font-black focus:outline-none uppercase tracking-widest cursor-pointer">
+                <option value="SAR">SAR</option><option value="AED">AED</option><option value="KWD">KWD</option><option value="QAR">QAR</option>
+            </select>
+            <button onclick="toggleLang()" id="lang-btn" class="text-[9px] font-black text-gray-500 hover:text-white uppercase tracking-widest transition">English</button>
+            <button onclick="toggleCart()" class="relative text-gray-400 hover:text-[#cc0033] transition group">
+                <i id="cart-icon-main" class="fa-solid fa-square-rss text-xl"></i>
+                <span id="cart-counter" class="absolute -top-2 -right-2 bg-[#cc0033] text-white text-[8px] font-black px-1.5 py-0.5 rounded-full border border-black">0</span>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<header class="pt-32 pb-16 px-6 max-w-6xl mx-auto border-b border-[#111] w-full text-left">
+    <h1 id="hero-title" class="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-none mb-4 reveal">Digital <br><span class="text-[#cc0033]">Supremacy</span></h1>
+    <p id="hero-sub" class="text-gray-700 text-[9px] uppercase tracking-[0.5em] font-bold reveal" style="animation-delay: 0.1s;">Operational Network // REVISION 2026</p>
+</header>
+
+<main class="max-w-6xl mx-auto px-6 py-12 flex-1 w-full">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-left" id="products-grid"></div>
+</main>
+
+<footer class="bg-[#020202] border-t border-[#111] pt-16 pb-8 px-6 mt-auto">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-12 mb-16 text-left">
+        <div class="space-y-4">
+            <h4 class="text-white font-black uppercase tracking-[0.3em] text-[10px]">Foundation Data</h4>
+            <p class="text-gray-600 text-xs leading-relaxed">Premium software architectures engineered for those who lead. Loyalty is the foundation upon which kingdoms are built. Silence is power.</p>
+        </div>
+        <div class="space-y-4">
+            <h4 class="text-white font-black uppercase tracking-[0.3em] text-[10px]">Security Link</h4>
+            <p class="text-gray-600 text-xs leading-relaxed">All digital assets are encrypted via Sovereign Protocols. Every transaction is logged and verified via terminal hashes.</p>
+        </div>
+        <div class="space-y-4 text-right">
+            <h4 class="text-white font-black uppercase tracking-[0.3em] text-[10px]">Direct Transmission</h4>
+            <div class="flex gap-6 justify-end">
+                <a href="#" class="text-gray-600 hover:text-[#cc0033] transition text-xl"><i class="fa-brands fa-instagram"></i></a>
+                <a href="#" class="text-gray-600 hover:text-white transition text-xl"><i class="fa-brands fa-x-twitter"></i></a>
+            </div>
+        </div>
+    </div>
+    <div class="text-center text-[9px] text-gray-800 uppercase tracking-[0.8em] border-t border-[#111] pt-8">
+        &copy; 2026 Abdurrahman Systems // Absolute Digital Domain
+    </div>
+</footer>
+
+<div id="cart-sidebar" class="fixed top-0 right-0 w-full md:w-[420px] h-full bg-[#050505] border-l border-[#151515] z-[60] transform translate-x-full transition-transform duration-700 flex flex-col shadow-2xl">
+    <div class="p-8 flex justify-between items-center border-b border-[#111] bg-[#070707]">
+        <div id="cart-title" class="text-xs font-black uppercase tracking-[0.4em] text-white">Operations</div>
+        <button onclick="toggleCart()"><i class="fa-solid fa-minus text-gray-700 hover:text-white transition"></i></button>
+    </div>
+    <div id="cart-content" class="flex-1 overflow-y-auto p-8 space-y-6 text-left"></div>
+    <div class="p-8 bg-[#070707] border-t border-[#111]">
+        <div class="grid grid-cols-3 gap-3 mb-8 text-center">
+            <div onclick="setPayment('Card')" id="pay-Card" class="pay-method active p-4 uppercase rounded-sm">Card</div>
+            <div onclick="setPayment('Tamara')" id="pay-Tamara" class="pay-method p-4 uppercase rounded-sm">Tamara</div>
+            <div onclick="setPayment('Tabby')" id="pay-Tabby" class="pay-method p-4 uppercase rounded-sm">Tabby</div>
+        </div>
+        <div id="installment-info" class="hidden bg-[#0a0a0a] p-4 mb-8 border-r border-[#cc0033] text-[9px] text-gray-500 uppercase tracking-widest text-left">
+            Authorized for 4 payments of <span id="split-amount" class="text-white font-black"></span>
+        </div>
+        <div class="flex justify-between text-3xl font-black text-white mb-10 tracking-tighter">
+            <span id="txt-total-lbl" class="text-[9px] text-gray-600 self-center tracking-[0.5em]">TOTAL</span>
+            <span id="total-display" class="text-[#cc0033]">0.00</span>
+        </div>
+        <button onclick="openCheckoutForm()" id="main-proceed-btn" class="w-full py-5 bg-[#cc0033] text-white text-[10px] font-black uppercase tracking-[0.4em] hover:bg-[#a30029] transition">Initialize Verification</button>
+    </div>
+</div>
+
+<div id="checkout-modal" class="fixed inset-0 modal-overlay z-[70] hidden flex-col items-center justify-center p-6 text-left">
+    <div class="w-full max-w-md bg-[#080808] border border-[#1a1a1a] p-10 relative shadow-2xl reveal">
+        <button onclick="closeCheckoutForm()" class="absolute top-8 right-8 text-gray-700 hover:text-[#cc0033] transition"><i class="fa-solid fa-xmark text-2xl"></i></button>
+        <div class="mb-10 text-center">
+            <h2 id="checkout-title" class="text-2xl font-black uppercase tracking-tighter text-white">Payment <span class="text-[#cc0033]">Details</span></h2>
+            <p class="text-gray-600 text-[8px] uppercase tracking-[0.4em] mt-2">Secure Link Established</p>
+        </div>
+        <div class="space-y-6 mb-10 text-left">
+            <div>
+                <label id="lbl-card-num" class="text-[9px] text-gray-600 uppercase font-black mb-3 block">Card Number</label>
+                <input type="text" id="card-num" placeholder="XXXX XXXX XXXX XXXX" maxlength="19" class="arena-input">
+            </div>
+            <div class="flex gap-4">
+                <div class="flex-1 text-left">
+                    <label id="lbl-expiry" class="text-[9px] text-gray-600 uppercase font-black mb-3 block">Expiry</label>
+                    <input type="text" id="card-expiry" placeholder="MM / YY" maxlength="5" class="arena-input text-center">
+                </div>
+                <div class="flex-1 text-left">
+                    <label id="lbl-cvv" class="text-[9px] text-gray-600 uppercase font-black mb-3 block">CVV</label>
+                    <input type="password" id="card-cvv" placeholder="***" maxlength="3" class="arena-input text-center">
+                </div>
+            </div>
+            <div>
+                <label id="lbl-card-name" class="text-[9px] text-gray-600 uppercase font-black mb-3 block">Cardholder Signature</label>
+                <input type="text" id="card-name" placeholder="FULL LEGAL NAME" class="arena-input">
+            </div>
+        </div>
+        <button onclick="processFinalOrder()" id="final-pay-btn" class="w-full py-5 bg-white text-black text-[9px] font-black uppercase tracking-[0.5em] hover:bg-[#cc0033] hover:text-white transition">Authorize Secure Transaction</button>
+    </div>
+</div>
+
+<div id="success-overlay" class="fixed inset-0 modal-overlay z-[100] hidden flex-col items-center justify-center p-6 text-center">
+    <div class="w-full max-w-sm bg-[#0a0a0a] border border-[#2b9348] p-12 text-center shadow-2xl reveal">
+        <div class="w-16 h-16 border-2 border-[#2b9348] rounded-full flex justify-center items-center mx-auto mb-8"><i class="fa-solid fa-check text-2xl text-[#2b9348]"></i></div>
+        <h3 id="success-title" class="text-white font-black uppercase tracking-[0.2em] text-sm mb-4">Transmission Successful</h3>
+        <p id="success-text" class="text-gray-500 text-[10px] uppercase mb-10 leading-relaxed">Official record has been downloaded.</p>
+        <button onclick="closeSuccessModal()" id="success-btn" class="w-full py-4 border border-[#222] text-gray-500 text-[9px] font-black uppercase tracking-[0.4em] hover:border-white hover:text-white transition">Return to Base</button>
+    </div>
+</div>
+
+<div id="admin-modal" class="fixed inset-0 modal-overlay z-[80] hidden flex-col items-center justify-center p-8">
+    <div class="w-full max-w-6xl bg-[#080808] border border-[#111] shadow-2xl h-[85vh] flex flex-col relative overflow-hidden reveal">
+        <button onclick="toggleManagement()" class="absolute top-10 right-10 text-gray-600 hover:text-white transition"><i class="fa-solid fa-xmark text-3xl"></i></button>
+        <div class="p-10 border-b border-[#111] bg-[#050505] text-left">
+            <h2 class="text-2xl font-black uppercase text-white tracking-tighter mb-8">Operations <span class="text-[#cc0033]">Core</span></h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="admin-stat-box"><p class="text-[9px] text-gray-600 uppercase font-black mb-2">Inflow</p><h4 id="stat-revenue" class="text-lg font-black text-white">0.00 SAR</h4></div>
+                <div class="admin-stat-box"><p class="text-[9px] text-gray-600 uppercase font-black mb-2">Active</p><h4 id="stat-orders" class="text-lg font-black text-white">00</h4></div>
+                <div class="admin-stat-box"><p class="text-[9px] text-gray-600 uppercase font-black mb-2">Mainframe</p><h4 class="text-lg font-black text-[#22c55e]">OPTIMAL</h4></div>
+                <div class="admin-stat-box"><p class="text-[9px] text-gray-600 uppercase font-black mb-2">Secure Link</p><h4 class="text-lg font-black text-blue-500">ENCRYPTED</h4></div>
+            </div>
+            <div class="flex gap-10 mt-10 text-left">
+                <button onclick="switchAdminTab('orders')" id="btn-tab-orders" class="text-[10px] uppercase font-black text-[#cc0033] tracking-[0.3em] border-b-2 border-[#cc0033] pb-2">Logistics</button>
+                <button onclick="switchAdminTab('chat')" id="btn-tab-chat" class="text-[10px] uppercase font-black text-gray-600 tracking-[0.3em] pb-2 hover:text-white transition">Intercom Hub</button>
+            </div>
+        </div>
+        <div id="view-orders" class="flex-1 overflow-y-auto p-10 text-left text-[10px] uppercase tracking-widest text-gray-400">
+            <table class="w-full text-left"><thead><tr class="text-gray-700 border-b border-[#111]"><th class="pb-6">Subject</th><th class="pb-6">Time</th><th class="pb-6 text-right">Value</th></tr></thead><tbody id="admin-orders-body"></tbody></table>
+        </div>
+        <div id="view-chat" class="flex-1 hidden flex flex-col bg-[#050505] text-left">
+            <div id="admin-chat-msgs" class="flex-1 p-10 overflow-y-auto space-y-6"></div>
+            <div class="p-8 border-t border-[#111] bg-[#080808] flex gap-4 text-left">
+                <input type="text" id="admin-chat-input" placeholder="TRANSMIT SECURELY..." class="flex-1 arena-input">
+                <button onclick="adminSendMsg()" class="bg-[#cc0033] text-white px-10 font-black uppercase text-[10px]">Send</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="fixed bottom-8 right-8 z-[50]">
+    <button onclick="toggleChat()" class="w-16 h-16 bg-[#cc0033] text-white rounded-full flex justify-center items-center shadow-2xl hover:scale-110 transition"><i class="fa-solid fa-headset text-2xl"></i></button>
+    <div id="chat-widget" class="chat-closed absolute bottom-24 right-0 w-80 bg-[#0a0a0a] border border-[#111] h-[480px] flex flex-col shadow-2xl overflow-hidden rounded-sm text-left text-white">
+        <div class="p-6 bg-[#050505] border-b border-[#111] flex justify-between items-center"><div class="flex items-center text-[9px] font-black uppercase tracking-[0.2em]"><span class="status-pulse mr-4"></span> Command Link Active</div><button onclick="toggleChat()"><i class="fa-solid fa-minus text-gray-700 hover:text-white transition"></i></button></div>
+        <div id="user-chat-msgs" class="flex-1 p-6 overflow-y-auto space-y-5 text-[11px] uppercase tracking-tighter leading-relaxed"></div>
+        <div class="p-6 border-t border-[#111] bg-[#080808] flex gap-4"><input type="text" id="user-chat-input" placeholder="Initiate Protocol..." class="flex-1 bg-transparent text-white text-[11px] outline-none"><button onclick="userSendMsg()"><i class="fa-solid fa-paper-plane text-[#cc0033] text-xl"></i></button></div>
+    </div>
+</div>
+
+<div id="invoice-template" style="display:none; width:800px; background:#fff; color:#000; font-family: Arial, sans-serif; position: relative; border: 1px solid #eee;">
+    <div style="background:#000; padding:45px 50px; color:#fff; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+            <h1 style="margin:0; font-size:38px; font-weight:900; letter-spacing:-2px;">ARENA <span style="color:#cc0033;">APEX</span></h1>
+            <p style="margin:5px 0 0; color:#888; font-size:9px; text-transform:uppercase; letter-spacing:5px;">Sovereign Architecture Protocol</p>
+        </div>
+        <div style="text-align:right;">
+            <div style="border: 2px solid #cc0033; padding:8px 18px; font-weight:900; font-size:10px; color:#cc0033; text-transform:uppercase; letter-spacing:3px;">OFFICIAL VERIFIED</div>
+        </div>
+    </div>
+    
+    <div style="padding:45px 50px;">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:40px; margin-bottom:40px; border-bottom:1px solid #f0f0f0; padding-bottom:35px;">
+            <div style="text-align:left;">
+                <p style="font-size:9px; color:#999; text-transform:uppercase; font-weight:bold; margin-bottom:8px; letter-spacing:1px;">Agent Identification</p>
+                <p style="margin:0; font-size:18px; font-weight:900; color:#000;" id="pdf-name"></p>
+                <p style="margin:5px 0 0; color:#666; font-size:12px; font-family:monospace;" id="pdf-card-info"></p>
+            </div>
+            <div style="text-align:right;">
+                <p style="font-size:9px; color:#999; text-transform:uppercase; font-weight:bold; margin-bottom:8px; letter-spacing:1px;">Logistics Record</p>
+                <p style="margin:0; font-size:11px; font-weight:bold; color:#000;">ID: <span id="pdf-txn-id" style="color:#cc0033; font-family:monospace;"></span></p>
+                <p style="margin:5px 0 0; color:#888; font-size:10px;" id="pdf-date"></p>
+                <p style="margin:5px 0 0; color:#888; font-size:9px; font-weight:bold; text-transform:uppercase;">Method: <span id="pdf-method"></span></p>
+            </div>
+        </div>
+
+        <table style="width:100%; border-collapse:collapse; margin-bottom:40px;">
+            <thead>
+                <tr style="border-bottom:2px solid #000;">
+                    <th style="padding:10px 0; text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:2px; font-weight:900;">Allocated Asset Allocation</th>
+                    <th style="padding:10px 0; text-align:right; font-size:10px; text-transform:uppercase; letter-spacing:2px; font-weight:900;">Credit Value</th>
+                </tr>
+            </thead>
+            <tbody id="pdf-body">
+                </tbody>
+        </table>
+
+        <div style="display:flex; justify-content:flex-end; border-top:1px solid #f0f0f0; padding-top:20px;">
+            <div style="text-align:right; width:45%;">
+                <p style="color:#aaa; font-size:9px; text-transform:uppercase; font-weight:bold; margin-bottom:5px; letter-spacing:2px;">Consolidated Investment</p>
+                <h2 style="font-size:45px; font-weight:900; color:#cc0033; line-height:1; letter-spacing:-3px;" id="pdf-total"></h2>
+            </div>
+        </div>
+
+        <div style="margin-top:70px; text-align:center; padding-top:30px; border-top:1px solid #f0f0f0;">
+            <p style="font-style:italic; font-size:13px; color:#555; margin-bottom:12px; font-weight:300;">"Loyalty is the foundation upon which kingdoms are built."</p>
+            <p style="font-size:9px; color:#ccc; text-transform:uppercase; letter-spacing:5px;">Abdurrahman Systems // Sovereignty Secured // Revision 2026.4</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* -----------------------------------------------------------
+       ARENA APEX: ASSET REPOSITORY (12 CORE PRODUCTS)
+       ----------------------------------------------------------- */
+    const products = [
+        { id: '1', cat: 'FiveM', icon: 'fa-server', name_en: "Law RP Server Base", name_ar: "قاعدة سيرفر حياة واقعية", price: 850 },
+        { id: '2', cat: 'FiveM', icon: 'fa-map-location-dot', name_en: "Suburban Map Fix", name_ar: "اصلاح ماب الملابس", price: 150 },
+        { id: '3', cat: 'FiveM', icon: 'fa-shield-halved', name_en: "Auth Bypass System", name_ar: "نظام تخطي المصادقة", price: 300 },
+        { id: '4', cat: 'Discord', icon: 'fa-discord', name_en: "Elite Server Layout", name_ar: "هيكلة ديسكورد النخبة", price: 200 },
+        { id: '5', cat: 'RDR2', icon: 'fa-hat-cowboy', name_en: "Bounty Hunter Unlocker", name_ar: "تفعيل باونتي هنتر", price: 120 },
+        { id: '6', cat: 'Minecraft', icon: 'fa-cube', name_en: "LabyMod Optimization", name_ar: "تحسين أداء ماينكرافت", price: 90 },
+        { id: '7', cat: 'Minecraft', icon: 'fa-wand-magic-sparkles', name_en: "Max Enchantment Script", name_ar: "سكربت التطويرات العظمى", price: 180 },
+        { id: '8', cat: 'PC', icon: 'fa-desktop', name_en: "System Tearing Fix", name_ar: "حل مشكلة تقطيع الشاشة", price: 250 },
+        { id: '9', cat: 'FiveM', icon: 'fa-car-side', name_en: "Premium Vehicle Core", name_ar: "حزمة سيارات النخبة", price: 400 },
+        { id: '10', cat: 'Discord', icon: 'fa-robot', name_en: "Economy System Pro", name_ar: "بوت اقتصاد متقدم", price: 180 },
+        { id: '11', cat: 'PC', icon: 'fa-microchip', name_en: "Sovereign FPS Boost", name_ar: "رفع الفريمات السيادي", price: 100 },
+        { id: '12', cat: 'FiveM', icon: 'fa-user-shield', name_en: "Anticheat Apex V4", name_ar: "مانع غش القمة", price: 500 }
+    ];
+
+    /* -----------------------------------------------------------
+       SOVEREIGN STATE MANAGEMENT
+       ----------------------------------------------------------- */
+    let state = { 
+        lang: 'ar', 
+        currency: 'SAR', 
+        cart: [], 
+        paymentMethod: 'Card', 
+        orders: [], 
+        chat: [], 
+        chatSequence: 0, 
+        totalRevenue: 0 
+    };
+    
+    const rates = { SAR: 1, AED: 0.98, QAR: 0.97, KWD: 0.08 };
+
+    /* -----------------------------------------------------------
+       UI SYNCHRONIZATION ENGINE
+       ----------------------------------------------------------- */
+    function updateUI() {
+        document.body.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+        document.getElementById('hero-title').innerHTML = state.lang === 'ar' ? "السيادة <br><span class='text-[#cc0033]'>الرقمية</span>" : "Digital <br><span class='text-[#cc0033]'>Supremacy</span>";
+        document.getElementById('lang-btn').innerText = state.lang === 'ar' ? 'English' : 'عربي';
+        document.getElementById('cart-title').innerText = state.lang === 'ar' ? 'العمليات' : 'Operations';
+        document.getElementById('main-proceed-btn').innerText = state.lang === 'ar' ? 'بدء التحقق' : 'Initialize Verification';
+        document.getElementById('checkout-title').innerHTML = state.lang === 'ar' ? 'تفاصيل <span class="text-[#cc0033]">الدفع</span>' : 'Payment <span class="text-[#cc0033]">Details</span>';
+        document.getElementById('lbl-card-num').innerText = state.lang === 'ar' ? 'رقم البطاقة' : 'Card Number';
+        document.getElementById('lbl-expiry').innerText = state.lang === 'ar' ? 'تاريخ الانتهاء' : 'Expiry';
+        document.getElementById('lbl-cvv').innerText = state.lang === 'ar' ? 'الرمز السري' : 'CVV';
+        document.getElementById('lbl-card-name').innerText = state.lang === 'ar' ? 'اسم صاحب البطاقة' : 'Cardholder Signature';
+        document.getElementById('final-pay-btn').innerText = state.lang === 'ar' ? 'توثيق عملية الدفع' : 'Authorize Secure Transaction';
+        document.getElementById('success-title').innerText = state.lang === 'ar' ? 'تمت العملية بنجاح' : 'Transmission Successful';
+        document.getElementById('success-text').innerText = state.lang === 'ar' ? 'تم فك تشفير الأصول. تم تحميل السجل الرسمي.' : 'Asset decrypted. Official record has been downloaded.';
+        document.getElementById('success-btn').innerText = state.lang === 'ar' ? 'العودة للمتجر' : 'Return to Base';
+        renderProducts(); updateCart();
+    }
+
+    function renderProducts() {
+        document.getElementById('products-grid').innerHTML = products.map(p => `
+            <div class="item-card p-8 flex flex-col group text-left">
+                <div class="absolute top-4 right-4 text-[7px] font-black tracking-[0.3em] text-gray-700 uppercase">${p.cat}</div>
+                <div class="text-[#101010] text-4xl mb-8 group-hover:text-white transition-colors duration-500 text-left"><i class="fa-solid ${p.icon}"></i></div>
+                <h3 class="text-xs font-black uppercase mb-4 text-white text-left">${state.lang === 'ar' ? p.name_ar : p.name_en}</h3>
+                <div class="text-lg text-[#cc0033] font-black mt-auto mb-8 text-left">${(p.price * rates[state.currency]).toFixed(2)} ${state.currency}</div>
+                <button onclick="addToCart('${p.id}', event)" class="border border-[#151515] py-4 text-[8px] font-black uppercase tracking-[0.3em] hover:border-[#cc0033] transition bg-transparent text-gray-500 hover:text-white">
+                    ${state.lang === 'ar' ? 'شراء' : 'BUY'}
+                </button>
+            </div>
+        `).join('');
+    }
+
+    /* -----------------------------------------------------------
+       TRANSACTION LOGIC & ANIMATIONS
+       ----------------------------------------------------------- */
+    function addToCart(id, event) {
+        state.cart.push(products.find(p => p.id === id));
+        const btn = event.currentTarget; const icon = btn.parentElement.querySelector('i').cloneNode(true);
+        const flyingEl = document.createElement('div'); flyingEl.appendChild(icon); flyingEl.className = 'flying-item';
+        flyingEl.style.left = event.clientX + 'px'; flyingEl.style.top = event.clientY + 'px';
+        document.body.appendChild(flyingEl);
+        setTimeout(() => { const rect = document.getElementById('cart-icon-main').getBoundingClientRect(); flyingEl.style.left = rect.left + 'px'; flyingEl.style.top = rect.top + 'px'; flyingEl.style.transform = 'scale(0.1) rotate(45deg)'; flyingEl.style.opacity = '0'; }, 50);
+        setTimeout(() => { document.body.removeChild(flyingEl); updateCart(); }, 1400);
+    }
+
+    function updateCart() {
+        const c = document.getElementById('cart-content'); document.getElementById('cart-counter').innerText = state.cart.length;
+        if(state.cart.length === 0) { c.innerHTML = `<div class="text-gray-800 text-center mt-32 text-[9px] font-black uppercase tracking-[0.4em]">Inventory Null</div>`; document.getElementById('total-display').innerText = "0.00"; return; }
+        let total = 0;
+        c.innerHTML = state.cart.map((item, idx) => { total += item.price; return `<div class="p-5 border border-[#111] bg-[#030303] flex justify-between items-center transition text-left"><div class="text-[11px] font-black uppercase text-white">${state.lang === 'ar' ? item.name_ar : item.name_en}</div><button onclick="state.cart.splice(${idx},1); updateCart()"><i class="fa-solid fa-xmark text-gray-700 hover:text-[#cc0033]"></i></button></div>`; }).join('');
+        const final = total * rates[state.currency]; document.getElementById('total-display').innerText = final.toFixed(2);
+        const info = document.getElementById('installment-info'); if (state.paymentMethod !== 'Card') { info.classList.remove('hidden'); document.getElementById('split-amount').innerText = (final/4).toFixed(2) + " " + state.currency; } else { info.classList.add('hidden'); }
+    }
+
+    /* -----------------------------------------------------------
+       SUPPORT & ADMIN TERMINAL CORE
+       ----------------------------------------------------------- */
+    function toggleChat() {
+        const widget = document.getElementById('chat-widget'); widget.classList.toggle('chat-closed');
+        if (!widget.classList.contains('chat-closed') && state.chatSequence === 0) {
+            const msgs = [{ sender: 'admin', text: '> INITIALIZING...', delay: 600 }, { sender: 'admin', text: '> LINK SECURED.', delay: 1400 }, { sender: 'admin', text: state.lang === 'ar' ? 'مرحباً بك في مركز عمليات ARENA. كيف يمكننا الدعم؟' : 'Welcome to ARENA Operations.', delay: 2400 }];
+            msgs.forEach((m, idx) => { setTimeout(() => { addChatMessage(m.sender, m.text); if(idx === 2) state.chatSequence = 1; }, m.delay); });
+        }
+    }
+
+    function addChatMessage(sender, text) {
+        const html = `<div class="${sender === 'user' ? 'text-right' : 'text-left'} mb-4 reveal text-left"><span class="msg-bubble inline-block ${sender === 'user' ? 'bg-[#cc0033] text-white shadow-lg' : 'bg-[#080808] text-gray-400 border border-[#111]'} font-bold">${text}</span></div>`;
+        document.getElementById('user-chat-msgs').innerHTML += html; document.getElementById('user-chat-msgs').scrollTop = document.getElementById('user-chat-msgs').scrollHeight;
+    }
+
+    function userSendMsg() { const i = document.getElementById('user-chat-input'); if(!i.value) return; addChatMessage('user', i.value); i.value = ''; }
+    function adminSendMsg() { const i = document.getElementById('admin-chat-input'); if(!i.value) return; addChatMessage('admin', i.value); i.value = ''; }
+
+    /* -----------------------------------------------------------
+       FINAL TRANSACTION & PRECISE LOGISTICS
+       ----------------------------------------------------------- */
+    function processFinalOrder() {
+        const cardNum = document.getElementById('card-num').value; const cardName = document.getElementById('card-name').value; if(!cardNum || !cardName) return;
+        const btn = document.getElementById('final-pay-btn'); btn.innerHTML = `<i class="fa-solid fa-cog fa-spin mr-3"></i> AUTHORIZING...`;
+        setTimeout(() => {
+            let total = 0; state.cart.forEach(i => total += i.price); const txnId = 'SOV-' + Math.random().toString(36).substr(2, 12).toUpperCase();
+            document.getElementById('pdf-txn-id').innerText = txnId; document.getElementById('pdf-date').innerText = new Date().toLocaleString();
+            document.getElementById('pdf-name').innerText = cardName; document.getElementById('pdf-card-info').innerText = "Terminal: **** " + cardNum.slice(-4);
+            document.getElementById('pdf-total').innerText = (total * rates[state.currency]).toFixed(2) + " " + state.currency;
+            document.getElementById('pdf-body').innerHTML = state.cart.map(i => `<tr style="border-bottom:1px solid #f2f2f2;"><td style="padding:15px 0; font-size:11px; font-weight:900; text-transform:uppercase;">${i.name_en} // ${i.cat}</td><td style="padding:15px 0; text-align:right; font-size:12px; font-family:monospace; font-weight:bold;">${i.price}.00</td></tr>`).join('');
+            const el = document.getElementById('invoice-template'); el.style.display = 'block';
+            html2pdf().set({ margin: 0, filename: `ARENA_REC_${txnId}.pdf`, image: { type: 'jpeg', quality: 1 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' } }).from(el).save().then(() => {
+                el.style.display = 'none'; state.orders.push({ client: cardName, id: txnId, total: (total * rates[state.currency]).toFixed(2), currency: state.currency, time: new Date().toLocaleTimeString() });
+                state.totalRevenue += (total * rates[state.currency]); updateAdminDashboard(); closeCheckoutForm();
+                document.getElementById('success-overlay').classList.remove('hidden'); document.getElementById('success-overlay').classList.add('flex');
+                state.cart = []; updateCart(); btn.innerHTML = `Authorize Secure Transaction`;
+            });
+        }, 2000);
+    }
+
+    function updateAdminDashboard() {
+        document.getElementById('stat-revenue').innerText = state.totalRevenue.toFixed(2) + " SAR"; document.getElementById('stat-orders').innerText = state.orders.length.toString().padStart(2, '0');
+        document.getElementById('admin-orders-body').innerHTML = state.orders.slice().reverse().map(o => `<tr class="border-b border-[#111]"><td class="py-6 font-black text-white text-left">${o.client} <span class="block text-[8px] text-gray-700 mt-1">${o.id}</span></td><td class="py-6 text-gray-600 text-left">${o.time}</td><td class="py-6 text-right text-[#cc0033] font-black">${o.total} ${o.currency}</td></tr>`).join('');
+    }
+
+    /* -----------------------------------------------------------
+       SYSTEM OVERRIDES & NAVIGATION
+       ----------------------------------------------------------- */
+    function closeSuccessModal() { document.getElementById('success-overlay').classList.add('hidden'); document.getElementById('success-overlay').classList.remove('flex'); closeCheckoutForm(); if(!document.getElementById('cart-sidebar').classList.contains('translate-x-full')) toggleCart(); }
+    function setPayment(m) { state.paymentMethod = m; document.querySelectorAll('.pay-method').forEach(e => e.classList.remove('active')); document.getElementById(`pay-${m}`).classList.add('active'); updateCart(); }
+    function toggleCart() { document.getElementById('cart-sidebar').classList.toggle('translate-x-full'); }
+    function openCheckoutForm() { if(state.cart.length === 0) return; document.getElementById('cart-sidebar').classList.add('translate-x-full'); document.getElementById('checkout-modal').classList.remove('hidden'); document.getElementById('checkout-modal').classList.add('flex'); }
+    function closeCheckoutForm() { document.getElementById('checkout-modal').classList.add('hidden'); document.getElementById('checkout-modal').classList.remove('flex'); }
+    function toggleManagement() { document.getElementById('admin-modal').classList.toggle('hidden'); document.getElementById('admin-modal').classList.toggle('flex'); }
+    function switchAdminTab(t) { document.getElementById('view-orders').style.display = t === 'orders' ? 'block' : 'none'; document.getElementById('view-chat').style.display = t === 'chat' ? 'flex' : 'none'; }
+    function changeCurrency(c) { state.currency = c; updateUI(); }
+    function toggleLang() { state.lang = state.lang === 'ar' ? 'en' : 'ar'; updateUI(); }
+    let logoClicks = 0, logoTimer;
+    function logoSecretTrigger() { logoClicks++; clearTimeout(logoTimer); logoTimer = setTimeout(() => logoClicks = 0, 1000); if(logoClicks >= 5) { toggleManagement(); logoClicks = 0; } }
+    
+    // INITIALIZATION
+    updateUI();
+</script>
+</body>
+</html>
